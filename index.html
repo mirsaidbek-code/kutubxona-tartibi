@@ -255,6 +255,57 @@
     height: 150px;
     background: radial-gradient(circle, rgba(255, 212, 118, 0.64) 0%, rgba(255, 150, 42, 0.2) 50%, transparent 74%);
   }
+  body.stage-mystery .floor-book .fb-author { display: none; }
+
+  /* STAGE SELECTOR IN START MODAL */
+  .stage-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .stage-btn {
+    position: relative;
+    padding: 7px 4px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(212, 160, 23, 0.4);
+    background: rgba(20, 6, 3, 0.55);
+    color: var(--cream);
+    font-family: var(--font-ui);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: transform 0.14s, border-color 0.14s, background 0.14s, box-shadow 0.14s;
+  }
+  .stage-btn:hover:not(.locked) {
+    border-color: var(--gold-2);
+    background: rgba(107, 28, 17, 0.65);
+    transform: translateY(-1px);
+  }
+  .stage-btn.active {
+    border-color: var(--gold-1);
+    background: linear-gradient(180deg, rgba(150, 43, 27, 0.9), rgba(66, 16, 10, 0.95));
+    box-shadow: 0 0 14px rgba(247, 215, 116, 0.42);
+  }
+  .stage-btn.locked {
+    opacity: 0.48;
+    cursor: not-allowed;
+    filter: grayscale(0.5);
+  }
+  .st-num { font-size: 11px; font-weight: 800; color: var(--gold-1); }
+  .st-cnt { font-size: 9.5px; color: rgba(253, 246, 227, 0.78); }
+  .st-stars { font-size: 8.5px; letter-spacing: 0.5px; color: var(--gold-2); min-height: 11px; }
+  .stage-info-bar {
+    font-size: 11.8px;
+    color: var(--gold-1);
+    background: rgba(212, 160, 23, 0.12);
+    border: 1px solid rgba(212, 160, 23, 0.35);
+    border-radius: 8px;
+    padding: 5px 10px;
+    margin-bottom: 12px;
+  }
 
   .wood-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M0 8h64M0 24h64M0 40h64M0 56h64' stroke='%23000' stroke-opacity='.1' stroke-width='2'/%3E%3Cpath d='M0 15h64M0 33h64M0 49h64' stroke='%23ffd8b0' stroke-opacity='.045' stroke-width='1'/%3E%3C/svg%3E");
@@ -1980,8 +2031,8 @@
 <div id="viewport">
   <div id="world">
     <div class="ceiling-header" id="ceilingHeader">
-      <div class="ceiling-title">KUTUBXONA TARTIBI</div>
-      <div class="ceiling-sub">Katta Qirollik Zali • 2 Qanot • 8 Bo'lim • Markaziy Atrium • 15 Javon</div>
+      <div class="ceiling-title" id="ceilingTitle">KUTUBXONA TARTIBI</div>
+      <div class="ceiling-sub" id="ceilingSub">Katta Qirollik Zali • 2 Qanot • 8 Bo'lim • Markaziy Atrium • 15 Javon</div>
       <div class="ceiling-arc"></div>
     </div>
     <div class="left-corridor" id="leftCorridor">
@@ -2006,8 +2057,9 @@
 
 <header class="hud-top">
   <div class="hud-group">
+    <div class="pill" id="stagePill">🏆 <strong id="stageVal">1-bosqich</strong></div>
     <div class="pill">
-      📚 Jami: <strong id="placedVal">0 / 210</strong>
+      📚 Jami: <strong id="placedVal">0 / 60</strong>
       <div class="prog-wrap"><div class="prog-bar" id="progBar"></div></div>
     </div>
     <div class="pill">Ball: <strong id="scoreVal">0</strong></div>
@@ -2062,24 +2114,26 @@
   <div class="modal">
     <div class="modal-crest">🏛️</div>
     <h1>Kutubxona Tartibi</h1>
-    <div class="modal-sub">Katta Qirollik Zali • 8 bo'lim • 15 javon • 210 kitob</div>
+    <div class="modal-sub" id="startSub">5 bosqich • 15 javon • 210 kitobgacha</div>
     <div class="offline-badge" id="offlineBadge">🟢 Offline o'ynashga tayyor</div>
+    <div class="stage-strip" id="stageStrip" aria-label="Bosqichlar"></div>
+    <div class="stage-info-bar" id="stageInfoBar">🏛️ 1-bosqich: Kirish Zali • 60 ta kitob (har javonga 4 ta)</div>
     <div class="modal-inst">
       <div>1. Poldagi kitobni <strong>bosib</strong> qo'ldagi patnisga (6 tagacha) oling, so'ng mos javonni bosing yoki kitobni to'g'ridan-to'g'ri javonga <strong>sudrang</strong>.</div>
       <div>2. Zal bo'ylab yurish uchun ekranni <strong>barmoq/sichqoncha bilan sudrang</strong>, <strong>WASD / strelkalar</strong> (+Shift), g'ildirakcha yoki <strong>🗺️ mini-xaritadan</strong> foydalaning.</div>
-      <div>3. Telefonda <strong>ikki barmoq bilan</strong> yaqinlashtiring/uzoqlashtiring, kompyuterda esa <strong>🔍 Ko'rinish</strong> yoki <strong>+ / -</strong> dan foydalaning.</div>
+      <div>3. Har bir bosqichni yakunlab, yangi qiyinroq <strong>keyingi bosqichlarni</strong> oching!</div>
     </div>
-    <button class="btn-primary hidden" id="continueBtn">▶ Davom ettirish (<span id="continueCount">0</span>/210)</button>
+    <button class="btn-primary hidden" id="continueBtn">▶ Davom ettirish (<span id="continueCount">0</span>)</button>
     <div class="mode-grid">
       <div class="mode-card" id="startRelaxBtn">
         <div class="mode-icon">☕</div>
         <div class="mode-name">Xotirjam rejim</div>
-        <div class="mode-desc">Vaqtsiz, 210 kitob, avtomatik saqlash</div>
+        <div class="mode-desc" id="relaxDesc">Vaqtsiz, 60 kitob, avtomatik saqlash</div>
       </div>
       <div class="mode-card" id="startTimedBtn">
         <div class="mode-icon">⏳</div>
         <div class="mode-name">Vaqtga rejim</div>
-        <div class="mode-desc">25:00 taymer, +12s bonus, 5 ta jon, kombo</div>
+        <div class="mode-desc" id="timedDesc">12:00 taymer, +12s bonus, 5 ta jon</div>
       </div>
     </div>
     <div class="install-wrap" id="installWrap">
@@ -2111,6 +2165,7 @@
       <div class="stat-box"><div class="stat-label">Eng katta kombo</div><div class="stat-val" id="endCombo">x1</div></div>
       <div class="stat-box"><div class="stat-label">Vaqt</div><div class="stat-val" id="endTime">00:00</div></div>
     </div>
+    <button class="btn-primary hidden" id="nextStageBtn">⏭ Keyingi bosqich</button>
     <button class="btn-primary" id="playAgainBtn">Qayta o'ynash</button>
     <button class="btn-secondary" id="endMenuBtn">Bosh menyu</button>
   </div>
@@ -2127,8 +2182,17 @@ const ATRIUM_X = 1440;
 const RIGHT_WING_X = 2160;
 const WING_W = 1220;
 const MAX_CARRY = 6;
-const SAVE_KEY = "kutubxona_katta_zal_v3";
+const SAVE_KEY = "kutubxona_katta_zal_v4";
+const STAGE_PROGRESS_KEY = "kutubxona_stages_v1";
 const SLOT_ORDER = [0, 4, 8, 12, 1, 9, 13, 2, 6, 14, 3, 7, 11, 15];
+
+const STAGES = [
+  { id: 1, name: "Kirish Zali", sub: "Boshlang'ich tartib", perShelf: 4, total: 60, time: 720, bonus: 12, hearts: 5, night: false, hideFloorAuthor: false, mult: 1.0, icon: "🏛️" },
+  { id: 2, name: "Sharq Qanoti", sub: "Kengaytirilgan arxiv", perShelf: 7, total: 105, time: 960, bonus: 10, hearts: 5, night: false, hideFloorAuthor: false, mult: 1.15, icon: "📜" },
+  { id: 3, name: "Tungi Shamchiroq Zali", sub: "Shamchiroqlar ostida", perShelf: 10, total: 150, time: 1200, bonus: 10, hearts: 4, night: true, hideFloorAuthor: false, mult: 1.25, icon: "🕯️" },
+  { id: 4, name: "Qirollik Xazinasi", sub: "Sirli qo'lyozmalar (muallif yashirin)", perShelf: 12, total: 180, time: 1320, bonus: 8, hearts: 4, night: false, hideFloorAuthor: true, mult: 1.35, icon: "🗝️" },
+  { id: 5, name: "Buyuk Qirollik Zali", sub: "To'liq 210 kitob • Master", perShelf: 14, total: 210, time: 1500, bonus: 8, hearts: 3, night: true, hideFloorAuthor: false, mult: 1.5, icon: "👑" }
+];
 
 const GENRES = [
   { id: 1, name: "O'zbek adabiyoti" },
@@ -2329,6 +2393,7 @@ function bookCoverBg(cov) {
 
 const state = {
   mode: "xotirjam",
+  stageIdx: 0,
   playing: false,
   paused: false,
   score: 0,
@@ -2336,7 +2401,8 @@ const state = {
   maxCombo: 1,
   mistakes: 0,
   hearts: 5,
-  timeLeft: 1500,
+  maxHearts: 5,
+  timeLeft: 720,
   elapsed: 0,
   timerId: null,
   sound: true,
@@ -2398,9 +2464,10 @@ const keys = { w: false, a: false, s: false, d: false, shift: false };
 const $ = id => document.getElementById(id);
 const el = {
   vp: $("viewport"), world: $("world"), ceiling: $("ceilingHeader"),
+  ceilingTitle: $("ceilingTitle"), ceilingSub: $("ceilingSub"),
   leftCorr: $("leftCorridor"), rightWall: $("rightWall"), atrium: $("centralAtrium"),
   rowsLayer: $("rowsLayer"), propsLayer: $("propsLayer"), booksLayer: $("booksLayer"), beamsLayer: $("beamsLayer"),
-  dust: $("dustCanvas"), placedVal: $("placedVal"), progBar: $("progBar"),
+  dust: $("dustCanvas"), stageVal: $("stageVal"), placedVal: $("placedVal"), progBar: $("progBar"),
   scoreVal: $("scoreVal"), comboPill: $("comboPill"), comboVal: $("comboVal"),
   timerPill: $("timerPill"), timerVal: $("timerVal"), heartsPill: $("heartsPill"), heartsVal: $("heartsVal"),
   hintBtn: $("hintBtn"), zoomBtn: $("zoomBtn"), zoomLabel: $("zoomLabel"), mapBtn: $("mapBtn"),
@@ -2410,12 +2477,85 @@ const el = {
   minimap: $("minimap"), mmCam: $("mmCam"), mmClose: $("mmClose"), dragGhost: $("dragGhost"),
   tt: $("tooltip"), ttTitle: $("ttTitle"), ttSub: $("ttSub"),
   toast: $("toast"), fx: $("fxLayer"),
-  startModal: $("startModal"), continueBtn: $("continueBtn"), continueCount: $("continueCount"),
+  startModal: $("startModal"), stageStrip: $("stageStrip"), stageInfoBar: $("stageInfoBar"),
+  relaxDesc: $("relaxDesc"), timedDesc: $("timedDesc"),
+  continueBtn: $("continueBtn"), continueCount: $("continueCount"),
   pauseModal: $("pauseModal"), pauseNote: $("pauseNote"),
   endModal: $("endModal"), endCrest: $("endCrest"), endStars: $("endStars"),
   endTitle: $("endTitle"), endDesc: $("endDesc"), endPlaced: $("endPlaced"),
-  endScore: $("endScore"), endCombo: $("endCombo"), endTime: $("endTime")
+  endScore: $("endScore"), endCombo: $("endCombo"), endTime: $("endTime"),
+  nextStageBtn: $("nextStageBtn")
 };
+
+function getStage(idx = state.stageIdx) {
+  return STAGES[Math.max(0, Math.min(STAGES.length - 1, idx))];
+}
+
+function loadStageProgress() {
+  try {
+    const raw = localStorage.getItem(STAGE_PROGRESS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        unlocked: Math.max(1, Math.min(STAGES.length, Number(p.unlocked) || 1)),
+        stars: p.stars && typeof p.stars === "object" ? p.stars : {}
+      };
+    }
+  } catch (_) {}
+  return { unlocked: 1, stars: {} };
+}
+
+function saveStageProgress(stageId, starsCount, unlockNext = false) {
+  const prog = loadStageProgress();
+  if (unlockNext) prog.unlocked = Math.min(STAGES.length, Math.max(prog.unlocked, stageId + 1));
+  prog.stars[stageId] = Math.max(prog.stars[stageId] || 0, starsCount);
+  try {
+    localStorage.setItem(STAGE_PROGRESS_KEY, JSON.stringify(prog));
+  } catch (_) {}
+}
+
+function renderStageSelector() {
+  const prog = loadStageProgress();
+  if (state.stageIdx >= prog.unlocked) state.stageIdx = prog.unlocked - 1;
+  const st = getStage();
+
+  el.stageStrip.innerHTML = STAGES.map((s, idx) => {
+    const locked = s.id > prog.unlocked;
+    const earned = prog.stars[s.id] || 0;
+    const starTxt = locked ? "🔒" : (earned > 0 ? "⭐".repeat(earned) : s.icon);
+    return `<button type="button" class="stage-btn${idx === state.stageIdx ? " active" : ""}${locked ? " locked" : ""}" data-stage-idx="${idx}">
+      <span class="st-num">${s.id}-bosqich</span>
+      <span class="st-cnt">${s.total} kitob</span>
+      <span class="st-stars">${starTxt}</span>
+    </button>`;
+  }).join("");
+
+  el.stageStrip.querySelectorAll(".stage-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.stageIdx);
+      if (STAGES[idx].id > prog.unlocked) {
+        showToast(`🔒 Avval ${STAGES[idx].id - 1}-bosqichni yakunlang!`, true);
+        return;
+      }
+      state.stageIdx = idx;
+      renderStageSelector();
+    });
+  });
+
+  el.stageInfoBar.textContent = `${st.icon} ${st.id}-bosqich: ${st.name} — ${st.sub} (${st.total} kitob)`;
+  el.relaxDesc.textContent = `Vaqtsiz, ${st.total} kitob, avtomatik saqlash`;
+  el.timedDesc.textContent = `${formatTime(st.time)} taymer, +${st.bonus}s bonus, ${st.hearts} ta jon`;
+}
+
+function selectStageBookIds(stage) {
+  const ids = [];
+  GENRES.forEach(g => {
+    const genreBooks = ALL_BOOKS.filter(b => b.genreId === g.id).map(b => b.id);
+    const picked = stage.perShelf >= genreBooks.length ? genreBooks : shuffle(genreBooks).slice(0, stage.perShelf);
+    ids.push(...picked);
+  });
+  return ids;
+}
 
 function getBook(id) {
   return ALL_BOOKS[id - 1] || ALL_BOOKS.find(b => b.id === id);
@@ -3168,7 +3308,7 @@ function buildMiniMap() {
           b.style.left = (baseLeft + (side === 0 ? 0 : 17)) + "%";
           b.dataset.genreId = g.id;
           b.addEventListener("pointerenter", e => {
-            if (e.pointerType !== "touch") showTooltip(`${g.id}. ${g.name}`, `${state.bcCounts[g.id]} / 14`, e.clientX, e.clientY);
+            if (e.pointerType !== "touch") showTooltip(`${g.id}. ${g.name}`, `${state.bcCounts[g.id]} / ${getStage().perShelf}`, e.clientX, e.clientY);
           });
           b.addEventListener("pointermove", e => {
             if (e.pointerType !== "touch") moveTooltip(e.clientX, e.clientY);
@@ -3188,7 +3328,7 @@ function buildMiniMap() {
         b.style.left = baseLeft + "%";
         b.dataset.genreId = g.id;
         b.addEventListener("pointerenter", e => {
-          if (e.pointerType !== "touch") showTooltip(`${g.id}. ${g.name}`, `${state.bcCounts[g.id]} / 14`, e.clientX, e.clientY);
+          if (e.pointerType !== "touch") showTooltip(`${g.id}. ${g.name}`, `${state.bcCounts[g.id]} / ${getStage().perShelf}`, e.clientX, e.clientY);
         });
         b.addEventListener("pointermove", e => {
           if (e.pointerType !== "touch") moveTooltip(e.clientX, e.clientY);
@@ -3208,7 +3348,7 @@ function buildMiniMap() {
   }
 }
 
-function generateScatteredPositions() {
+function generateScatteredPositions(bookIds) {
   const spots = [];
   // 8 sections' rugs: 22 spots in sections 1..7 (154), 18 in section 8 (172)
   for (let i = 0; i < ROWS; i++) {
@@ -3248,7 +3388,7 @@ function generateScatteredPositions() {
   }
 
   const shuffledSpots = shuffle(spots);
-  const shuffledBooks = shuffle(ALL_BOOKS.map(b => b.id));
+  const shuffledBooks = shuffle(bookIds || ALL_BOOKS.map(b => b.id));
   const pos = {};
 
   shuffledBooks.forEach((bid, idx) => {
@@ -3419,9 +3559,10 @@ function clearAllBookcases() {
 
 function updateBookcaseUI(gid) {
   const c = state.bcCounts[gid];
-  const done = c >= 14;
+  const target = getStage().perShelf;
+  const done = c >= target;
   const prog = $(`prog-${gid}`);
-  if (prog) prog.textContent = done ? `✓ 14/14` : `${c}/14`;
+  if (prog) prog.textContent = done ? `✓ ${target}/${target}` : `${c}/${target}`;
   state.bcEls[gid].classList.toggle("completed", done);
   state.mmBcs[gid].classList.toggle("done", done);
   state.mmBcs[gid].textContent = done ? "✓" : gid;
@@ -3499,20 +3640,21 @@ function tryPlace(bid, targetGid) {
       state.selectedSource = null;
     }
 
+    const st = getStage();
     state.combo++;
     if (state.combo > state.maxCombo) state.maxCombo = state.combo;
-    const pts = 100 + Math.min(state.combo - 1, 10) * 20;
+    const pts = Math.round((100 + Math.min(state.combo - 1, 10) * 20) * st.mult);
     state.score += pts;
-    if (state.mode === "vaqtga") state.timeLeft += 12;
+    if (state.mode === "vaqtga") state.timeLeft += st.bonus;
 
     bc.classList.remove("hint-pulse");
     insertSpine(b, true);
     spawnSparks(sx, sy, 14);
     floatText(sx, sy, state.mode === "vaqtga"
-      ? `+${pts} (+12s)`
+      ? `+${pts} (+${st.bonus}s)`
       : (state.combo >= 2 ? `+${pts} (x${state.combo})` : `+${pts}`));
 
-    if (state.bcCounts[targetGid] >= 14) {
+    if (state.bcCounts[targetGid] >= st.perShelf) {
       bc.classList.add("celebrate");
       setTimeout(() => bc.classList.remove("celebrate"), 950);
       spawnSparks(sx, sy, 28);
@@ -3528,9 +3670,13 @@ function tryPlace(bid, targetGid) {
     updateHUD();
     saveProgress();
 
-    if (state.placedIds.size >= 210) {
+    if (state.placedIds.size >= st.total) {
       clearSavedData();
-      finishGame(true, "Tabriklaymiz! Siz Katta Zaldagi barcha 15 ta javon va 210 ta kitobni mukammal tartibga keltirdingiz!");
+      const nextSt = STAGES[state.stageIdx + 1];
+      const msg = nextSt
+        ? `Tabriklaymiz! ${st.id}-bosqich (${st.name}) yakunlandi! Endi ${nextSt.id}-bosqich: "${nextSt.name}" ochildi!`
+        : `Buyuk sharaf! Siz barcha 5 ta bosqich va to'liq 210 ta kitobni mukammal tartibga keltirdingiz!`;
+      finishGame(true, msg);
     }
   } else {
     state.combo = 0;
@@ -3554,9 +3700,11 @@ function tryPlace(bid, targetGid) {
 }
 
 function updateHUD() {
+  const st = getStage();
   const placed = state.placedIds.size;
-  el.placedVal.textContent = `${placed} / 210`;
-  el.progBar.style.width = `${(placed / 210) * 100}%`;
+  el.stageVal.textContent = `${st.id}-bosqich`;
+  el.placedVal.textContent = `${placed} / ${st.total}`;
+  el.progBar.style.width = `${(placed / st.total) * 100}%`;
   el.scoreVal.textContent = state.score;
 
   if (state.combo >= 2) {
@@ -3571,7 +3719,9 @@ function updateHUD() {
     el.heartsPill.classList.remove("hidden");
     el.timerVal.textContent = formatTime(state.timeLeft);
     el.timerPill.classList.toggle("low", state.timeLeft <= 60);
-    el.heartsVal.innerHTML = [0, 1, 2, 3, 4].map(i => `<span class="heart${i >= state.hearts ? " lost" : ""}">❤️</span>`).join("");
+    el.heartsVal.innerHTML = Array.from({ length: state.maxHearts }, (_, i) =>
+      `<span class="heart${i >= state.hearts ? " lost" : ""}">❤️</span>`
+    ).join("");
   } else {
     el.timerPill.classList.add("hidden");
     el.heartsPill.classList.add("hidden");
@@ -3580,8 +3730,11 @@ function updateHUD() {
 
 function saveProgress() {
   if (state.mode !== "xotirjam" || !state.playing) return;
+  const st = getStage();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
+      stageIdx: state.stageIdx,
+      total: st.total,
       placedIds: Array.from(state.placedIds),
       carryIds: state.carryIds,
       floorPos: state.floorPos,
@@ -3600,8 +3753,9 @@ function loadSavedData() {
     if (!raw) return null;
     const data = JSON.parse(raw);
     if (!data || !Array.isArray(data.placedIds) || !data.floorPos) return null;
+    const st = getStage(data.stageIdx || 0);
     if (data.placedIds.length === 0 && (!data.carryIds || data.carryIds.length === 0)) return null;
-    if (data.placedIds.length >= 210) return null;
+    if (data.placedIds.length >= st.total) return null;
     return data;
   } catch (_) {
     return null;
@@ -3636,6 +3790,10 @@ function resetCameraToStart() {
 function startGame(mode, saved = null) {
   clearInterval(state.timerId);
   clearTimeout(state.hintTimer);
+  if (saved && mode === "xotirjam" && typeof saved.stageIdx === "number") {
+    state.stageIdx = Math.max(0, Math.min(STAGES.length - 1, saved.stageIdx));
+  }
+  const st = getStage();
   state.mode = mode;
   state.playing = true;
   state.paused = false;
@@ -3645,6 +3803,16 @@ function startGame(mode, saved = null) {
   state.pan = null;
   state.pinch = null;
   pointers.clear();
+
+  // Apply stage theme & atmosphere
+  state.night = st.night;
+  document.body.classList.toggle("night", state.night);
+  document.body.classList.toggle("stage-mystery", st.hideFloorAuthor);
+  el.themeBtn.firstChild.textContent = state.night ? "☀️ " : "🌙 ";
+  el.themeLabel.textContent = state.night ? "Kunduz" : "Tun";
+  if (el.ceilingTitle) el.ceilingTitle.textContent = `${st.id}-BOSQICH: ${st.name.toUpperCase()}`;
+  if (el.ceilingSub) el.ceilingSub.textContent = `${st.sub} • 15 Javon • ${st.total} Kitob`;
+
   clearAllBookcases();
 
   if (saved && mode === "xotirjam") {
@@ -3663,12 +3831,13 @@ function startGame(mode, saved = null) {
     state.combo = 0;
     state.maxCombo = 1;
     state.mistakes = 0;
-    state.hearts = 5;
-    state.timeLeft = 1500;
+    state.hearts = st.hearts;
+    state.maxHearts = st.hearts;
+    state.timeLeft = st.time;
     state.elapsed = 0;
     state.placedIds = new Set();
     state.carryIds = [];
-    state.floorPos = generateScatteredPositions();
+    state.floorPos = generateScatteredPositions(selectStageBookIds(st));
   }
 
   renderAllFloorBooks();
@@ -3678,6 +3847,7 @@ function startGame(mode, saved = null) {
   hideModals();
   resetCameraToStart();
   setMapOpen(false);
+  showToast(`${st.icon} ${st.id}-bosqich: ${st.name} (${st.total} kitob)`);
   if (mode === "xotirjam") saveProgress();
 
   state.timerId = setInterval(() => {
@@ -3841,10 +4011,12 @@ function showMenu() {
   clearInterval(state.timerId);
   hideTooltip();
   hideModals();
+  renderStageSelector();
   const saved = loadSavedData();
   if (saved) {
+    const st = getStage(saved.stageIdx || 0);
     el.continueBtn.classList.remove("hidden");
-    el.continueCount.textContent = saved.placedIds.length;
+    el.continueCount.textContent = `${st.id}-bosqich • ${saved.placedIds.length}/${st.total}`;
   } else {
     el.continueBtn.classList.add("hidden");
   }
@@ -3854,18 +4026,32 @@ function finishGame(won, desc) {
   state.playing = false;
   clearInterval(state.timerId);
   won ? sfx.win() : sfx.over();
+  const st = getStage();
   const placed = state.placedIds.size;
-  let stars = "⭐☆☆";
-  if (won) stars = state.mistakes <= 6 ? "⭐⭐⭐" : (state.mistakes <= 18 ? "⭐⭐☆" : "⭐☆☆");
-  else stars = placed >= 140 ? "⭐⭐☆" : (placed >= 50 ? "⭐☆☆" : "☆☆☆");
-  el.endCrest.textContent = won ? "👑" : "📜";
+  let starsCount = 0;
+  if (won) {
+    starsCount = state.mistakes <= 3 ? 3 : (state.mistakes <= 10 ? 2 : 1);
+    saveStageProgress(st.id, starsCount, true);
+  } else {
+    starsCount = placed >= Math.round(st.total * 0.65) ? 2 : (placed >= Math.round(st.total * 0.25) ? 1 : 0);
+  }
+  const stars = "⭐".repeat(starsCount) + "☆".repeat(3 - starsCount);
+  el.endCrest.textContent = won ? (state.stageIdx === STAGES.length - 1 ? "👑" : st.icon) : "📜";
   el.endStars.textContent = stars;
-  el.endTitle.textContent = won ? "Buyuk g'alaba!" : "O'yin tugadi";
+  el.endTitle.textContent = won ? `${st.id}-bosqich yakunlandi!` : "O'yin tugadi";
   el.endDesc.textContent = desc;
-  el.endPlaced.textContent = `${placed}/210`;
+  el.endPlaced.textContent = `${placed}/${st.total}`;
   el.endScore.textContent = state.score;
   el.endCombo.textContent = `x${state.maxCombo}`;
   el.endTime.textContent = formatTime(state.elapsed);
+
+  const nextSt = STAGES[state.stageIdx + 1];
+  if (won && nextSt) {
+    el.nextStageBtn.textContent = `⏭ Keyingi bosqich (${nextSt.id}-bosqich: ${nextSt.name})`;
+    el.nextStageBtn.classList.remove("hidden");
+  } else {
+    el.nextStageBtn.classList.add("hidden");
+  }
   el.endModal.classList.remove("hidden");
 }
 
@@ -4151,6 +4337,12 @@ $("continueBtn").addEventListener("click", () => startGame("xotirjam", loadSaved
 $("resumeBtn").addEventListener("click", () => { state.paused = false; hideModals(); });
 $("toMenuBtn").addEventListener("click", showMenu);
 $("endMenuBtn").addEventListener("click", showMenu);
+$("nextStageBtn").addEventListener("click", () => {
+  if (state.stageIdx + 1 < STAGES.length) {
+    state.stageIdx++;
+    startGame(state.mode);
+  }
+});
 $("playAgainBtn").addEventListener("click", () => startGame(state.mode));
 el.hintBtn.addEventListener("click", useHint);
 
