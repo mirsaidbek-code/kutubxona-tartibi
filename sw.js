@@ -1,4 +1,4 @@
-const CACHE_NAME = "kutubxona-tartibi-v2";
+const CACHE_NAME = "kutubxona-tartibi-v3";
 const ASSETS = [
   "/",
   "/index.html",

@@ -186,6 +186,75 @@
   .spine {
     background-image: linear-gradient(90deg, rgba(255,255,255,0.22) 0%, transparent 28%, transparent 72%, rgba(0,0,0,0.36) 100%);
   }
+  .fb-num {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    font-family: var(--font-ui);
+    font-size: 6.2px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    line-height: 1;
+    padding: 1.5px 3.5px;
+    border-radius: 2px;
+    background: rgba(253, 246, 227, 0.92);
+    color: #2b1407;
+    border: 0.8px solid rgba(143, 102, 9, 0.7);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.38);
+    pointer-events: none;
+  }
+  .floor-book.light-cover .fb-num,
+  .c-book.light-cover .fb-num,
+  #dragGhost.light-cover .fb-num {
+    background: rgba(56, 22, 10, 0.88);
+    color: #fff3c4;
+    border-color: rgba(247, 215, 116, 0.65);
+  }
+  #dragGhost .fb-num {
+    font-size: 7.5px;
+    top: 6px;
+    right: 6px;
+    padding: 2px 4.5px;
+  }
+  .c-book .fb-num {
+    top: 3px;
+    right: 4px;
+    font-size: 5.8px;
+  }
+  .spine-num {
+    position: absolute;
+    bottom: 5px;
+    left: 1px;
+    right: 1px;
+    text-align: center;
+    font-family: var(--font-ui);
+    font-size: 4.8px;
+    font-weight: 800;
+    line-height: 1.1;
+    padding: 1px 0;
+    background: rgba(253, 246, 227, 0.88);
+    color: #231105;
+    border-radius: 1px;
+    pointer-events: none;
+  }
+  .spine-txt {
+    margin-bottom: 10px;
+  }
+  .candelabra-glow {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 206, 110, 0.42) 0%, rgba(255, 158, 52, 0.12) 48%, transparent 72%);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: candleFlicker 3.1s ease-in-out infinite;
+  }
+  body.night .candelabra-glow {
+    width: 150px;
+    height: 150px;
+    background: radial-gradient(circle, rgba(255, 212, 118, 0.64) 0%, rgba(255, 150, 42, 0.2) 50%, transparent 74%);
+  }
 
   .wood-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M0 8h64M0 24h64M0 40h64M0 56h64' stroke='%23000' stroke-opacity='.1' stroke-width='2'/%3E%3Cpath d='M0 15h64M0 33h64M0 49h64' stroke='%23ffd8b0' stroke-opacity='.045' stroke-width='1'/%3E%3C/svg%3E");
@@ -2237,8 +2306,12 @@ const ALL_BOOKS = [];
   GENRES.forEach(g => {
     RAW_BOOKS[g.id].forEach(([title, author], idx) => {
       const cov = PALETTE[(uid * 31 + title.length * 17 + idx * 13) % PALETTE.length];
+      const catalogNo = ((uid * 73 + 29) % 210) + 1;
+      const numStr = String(catalogNo).padStart(3, "0");
       ALL_BOOKS.push({
         id: uid++,
+        num: numStr,
+        code: `№${numStr}`,
         title,
         author,
         genreId: g.id,
@@ -2249,6 +2322,10 @@ const ALL_BOOKS = [];
     });
   });
 })();
+
+function bookCoverBg(cov) {
+  return `linear-gradient(128deg, rgba(255,255,255,0.18) 0%, transparent 36%, rgba(0,0,0,0.22) 100%), linear-gradient(145deg, ${cov.c1} 0%, ${cov.c2} 100%)`;
+}
 
 const state = {
   mode: "xotirjam",
@@ -2733,14 +2810,111 @@ const SVG_DESK = () => `
   <rect x="256" y="42" width="38" height="24" rx="2" fill="#fdf6e3"/>
 </svg>`;
 
+const SVG_CATALOG_CABINET = () => `
+<svg width="86" height="54" viewBox="0 0 86 54">
+  <rect x="4" y="6" width="78" height="42" rx="4" fill="#5a2012" stroke="#240703" stroke-width="2.5"/>
+  <rect x="9" y="11" width="68" height="32" rx="2" fill="#732b19" stroke="#d4a017" stroke-width="1.2"/>
+  <g fill="#3f140a" stroke="#d4a017" stroke-width="0.9">
+    <rect x="13" y="15" width="18" height="10" rx="1"/>
+    <rect x="34" y="15" width="18" height="10" rx="1"/>
+    <rect x="55" y="15" width="18" height="10" rx="1"/>
+    <rect x="13" y="29" width="18" height="10" rx="1"/>
+    <rect x="34" y="29" width="18" height="10" rx="1"/>
+    <rect x="55" y="29" width="18" height="10" rx="1"/>
+  </g>
+  <g fill="#fff3c4">
+    <rect x="19" y="19" width="6" height="2" rx="1"/>
+    <rect x="40" y="19" width="6" height="2" rx="1"/>
+    <rect x="61" y="19" width="6" height="2" rx="1"/>
+    <rect x="19" y="33" width="6" height="2" rx="1"/>
+    <rect x="40" y="33" width="6" height="2" rx="1"/>
+    <rect x="61" y="33" width="6" height="2" rx="1"/>
+  </g>
+</svg>`;
+
+const SVG_LECTERN = (rot = 0) => `
+<svg width="64" height="54" viewBox="0 0 64 54" style="transform:rotate(${rot}deg)">
+  <rect x="8" y="8" width="48" height="38" rx="5" fill="#521a0e" stroke="#240703" stroke-width="2.2"/>
+  <rect x="12" y="12" width="40" height="30" rx="3" fill="#6b2414" stroke="#d4a017" stroke-width="1.3"/>
+  <path d="M16 16h15v22H16z" fill="#fdf6e3" stroke="#9e7a34" stroke-width="1"/>
+  <path d="M33 16h15v22H33z" fill="#f2e5c6" stroke="#9e7a34" stroke-width="1"/>
+  <line x1="19" y1="21" x2="28" y2="21" stroke="#8f6609" stroke-width="1.2"/>
+  <line x1="19" y1="26" x2="28" y2="26" stroke="#8f6609" stroke-width="1"/>
+  <line x1="19" y1="31" x2="26" y2="31" stroke="#8f6609" stroke-width="1"/>
+  <line x1="36" y1="21" x2="45" y2="21" stroke="#8f6609" stroke-width="1.2"/>
+  <line x1="36" y1="26" x2="45" y2="26" stroke="#8f6609" stroke-width="1"/>
+  <line x1="36" y1="31" x2="43" y2="31" stroke="#8f6609" stroke-width="1"/>
+  <path d="M31 15h2v25l-1 4-1-4z" fill="#a81c28"/>
+</svg>`;
+
+const SVG_CANDELABRA = () => `
+<svg width="44" height="44" viewBox="0 0 44 44">
+  <circle cx="22" cy="22" r="16" fill="#543807" stroke="#d4a017" stroke-width="2"/>
+  <circle cx="22" cy="22" r="11" fill="#8f6609" stroke="#f7d774" stroke-width="1.2"/>
+  <circle cx="22" cy="13" r="4.2" fill="#fff8dc"/><circle cx="22" cy="13" r="2.2" fill="#ffb300"/>
+  <circle cx="14" cy="27" r="4.2" fill="#fff8dc"/><circle cx="14" cy="27" r="2.2" fill="#ffb300"/>
+  <circle cx="30" cy="27" r="4.2" fill="#fff8dc"/><circle cx="30" cy="27" r="2.2" fill="#ffb300"/>
+  <circle cx="22" cy="22" r="3" fill="#fff3c4"/>
+</svg>`;
+
+const SVG_TELESCOPE = (rot = -22) => `
+<svg width="72" height="72" viewBox="0 0 72 72" style="transform:rotate(${rot}deg)">
+  <line x1="34" y1="36" x2="14" y2="58" stroke="#4a1d0d" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="34" y1="36" x2="54" y2="58" stroke="#4a1d0d" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="34" y1="36" x2="34" y2="62" stroke="#6b2b14" stroke-width="3" stroke-linecap="round"/>
+  <rect x="12" y="29" width="46" height="10" rx="4" fill="#d4a017" stroke="#5c3d04" stroke-width="1.8"/>
+  <rect x="52" y="27" width="12" height="14" rx="3" fill="#f7d774" stroke="#5c3d04" stroke-width="1.6"/>
+  <rect x="6" y="31" width="8" height="6" rx="2" fill="#8f6609" stroke="#3d2403" stroke-width="1.2"/>
+  <circle cx="34" cy="34" r="4" fill="#fff3c4" stroke="#5c3d04" stroke-width="1.2"/>
+</svg>`;
+
+const SVG_BOOK_STACK = (rot = 12) => `
+<svg width="56" height="56" viewBox="0 0 56 56" style="transform:rotate(${rot}deg)">
+  <rect x="8" y="10" width="38" height="30" rx="3" fill="#6b1d24" stroke="#240703" stroke-width="1.8"/>
+  <rect x="11" y="13" width="32" height="24" rx="1.5" fill="none" stroke="#d4a017" stroke-width="1"/>
+  <rect x="12" y="16" width="36" height="27" rx="3" fill="#1e4d3c" stroke="#0d261d" stroke-width="1.8" transform="rotate(-11 30 29)"/>
+  <rect x="16" y="19" width="28" height="21" rx="2" fill="#8c6218" stroke="#3d2805" stroke-width="1.6" transform="rotate(7 30 29)"/>
+  <line x1="21" y1="26" x2="39" y2="28" stroke="#fff3c4" stroke-width="1.3"/>
+  <line x1="22" y1="31" x2="36" y2="33" stroke="#fff3c4" stroke-width="1"/>
+</svg>`;
+
+const SVG_LADDER = (rot = 0) => `
+<svg width="34" height="96" viewBox="0 0 34 96" style="transform:rotate(${rot}deg)">
+  <rect x="5" y="4" width="5" height="88" rx="2" fill="#7d3b1b" stroke="#2e1205" stroke-width="1.4"/>
+  <rect x="24" y="4" width="5" height="88" rx="2" fill="#7d3b1b" stroke="#2e1205" stroke-width="1.4"/>
+  <g fill="#a6572a" stroke="#3d1908" stroke-width="1">
+    <rect x="8" y="14" width="18" height="4" rx="1"/>
+    <rect x="8" y="30" width="18" height="4" rx="1"/>
+    <rect x="8" y="46" width="18" height="4" rx="1"/>
+    <rect x="8" y="62" width="18" height="4" rx="1"/>
+    <rect x="8" y="78" width="18" height="4" rx="1"/>
+  </g>
+</svg>`;
+
+const SVG_TEA_SET = () => `
+<svg width="48" height="48" viewBox="0 0 48 48">
+  <circle cx="24" cy="24" r="19" fill="#c79522" stroke="#5c3d04" stroke-width="1.8"/>
+  <circle cx="24" cy="24" r="15" fill="#e6be53"/>
+  <circle cx="19" cy="22" r="6.5" fill="#fdf6e3" stroke="#8f6609" stroke-width="1.2"/>
+  <circle cx="19" cy="22" r="2.2" fill="#d4a017"/>
+  <circle cx="31" cy="18" r="4" fill="#fffdf7" stroke="#8f6609" stroke-width="1"/>
+  <circle cx="31" cy="18" r="2.2" fill="#6e3616"/>
+  <circle cx="30" cy="30" r="4" fill="#fffdf7" stroke="#8f6609" stroke-width="1"/>
+  <circle cx="30" cy="30" r="2.2" fill="#6e3616"/>
+</svg>`;
+
 function buildProps() {
   // Reception / Catalog desk at top of central atrium
   addProp(1800, 340, SVG_DESK());
+  addProp(1530, 445, SVG_CATALOG_CABINET());
+  addProp(2070, 445, SVG_CATALOG_CABINET());
   addProp(1560, 340, SVG_PALM(94));
   addProp(2040, 340, SVG_PALM(94));
   addProp(1635, 290, SVG_FLOWERS(56, "#e91e63", "#fff59d"));
   addProp(1965, 290, SVG_FLOWERS(56, "#9c27b0", "#fff59d"));
   addProp(1800, 240, SVG_CLOCK());
+  addProp(1660, 520, SVG_LECTERN(-8));
+  addProp(1940, 520, SVG_LECTERN(8));
 
   // Central animated octagonal fountain
   const f = document.createElement("div");
@@ -2772,8 +2946,31 @@ function buildProps() {
   [1690, 2400].forEach(y => {
     addProp(1800, y, "", "lamp-glow");
     addProp(1800, y, SVG_TABLE());
+    addProp(1800, y, SVG_TEA_SET());
     addProp(1535, y, SVG_PALM(76));
     addProp(2065, y, SVG_PALM(76));
+    addProp(1615, y - 54, "", "candelabra-glow");
+    addProp(1615, y - 54, SVG_CANDELABRA());
+    addProp(1985, y + 54, "", "candelabra-glow");
+    addProp(1985, y + 54, SVG_CANDELABRA());
+    addProp(1635, y + 66, SVG_BOOK_STACK(18));
+    addProp(1965, y - 66, SVG_BOOK_STACK(-15));
+  });
+
+  // Candelabras framing the central fountain
+  [[1665, 765], [1935, 765], [1665, 1035], [1935, 1035]].forEach(([x, y]) => {
+    addProp(x, y, "", "candelabra-glow");
+    addProp(x, y, SVG_CANDELABRA());
+  });
+
+  // Rolling library ladders & telescopes near panoramic right windows
+  [540, 1250, 1960, 2670].forEach((y, idx) => {
+    addProp(190, y, SVG_LADDER(idx % 2 ? 4 : -4));
+    if (idx === 0 || idx === 2) {
+      addProp(WORLD_W - 252, y + 36, SVG_TELESCOPE(-18 + idx * 6));
+    } else {
+      addProp(WORLD_W - 248, y + 20, SVG_LECTERN(-90));
+    }
   });
 
   // Globes, carts & warm floor lamps along atrium edges
@@ -2808,6 +3005,9 @@ function buildProps() {
     <circle cx="48" cy="48" r="28" fill="#1c4a35" stroke="#f7d774" stroke-width="1.5"/>
     <circle cx="48" cy="48" r="10" fill="#fdf6e3"/>
   </svg>`);
+  addProp(vx + 255, vy, SVG_TEA_SET());
+  addProp(vx + 165, vy + 92, SVG_BOOK_STACK(-14));
+  addProp(vx + 345, vy + 92, SVG_LECTERN(12));
   addProp(vx + 52, vy - 110, SVG_PALM(72));
   addProp(vx + 458, vy - 110, SVG_PALM(72));
   addProp(vx + 52, vy + 110, SVG_FLOWERS(56, "#f06292", "#fff59d"));
@@ -3075,9 +3275,9 @@ function createFloorBookEl(bid) {
   d.style.left = p.x + "px";
   d.style.top = p.y + "px";
   d.style.transform = `rotate(${p.rot}deg)`;
-  d.style.background = `linear-gradient(145deg, ${b.cov.c1} 0%, ${b.cov.c2} 100%)`;
+  d.style.background = bookCoverBg(b.cov);
   d.style.zIndex = 1 + (bid % 9);
-  d.innerHTML = `<div class="fb-title">${b.title}</div><div class="fb-author">${b.author}</div>`;
+  d.innerHTML = `<span class="fb-num">${b.code}</span><div class="fb-title">${b.title}</div><div class="fb-author">${b.author}</div>`;
   return d;
 }
 
@@ -3116,8 +3316,8 @@ function renderCarryTray() {
     const d = document.createElement("div");
     d.className = "c-book" + (b.cov.light ? " light-cover" : "") + (state.selectedId === bid ? " selected" : "");
     d.dataset.bookId = bid;
-    d.style.background = `linear-gradient(145deg, ${b.cov.c1} 0%, ${b.cov.c2} 100%)`;
-    d.innerHTML = `<div class="fb-title">${b.title}</div><div class="fb-author">${b.author}</div><button class="c-drop-btn" data-drop="${bid}" title="Polga qaytarish">×</button>`;
+    d.style.background = bookCoverBg(b.cov);
+    d.innerHTML = `<span class="fb-num">${b.code}</span><div class="fb-title">${b.title}</div><div class="fb-author">${b.author}</div><button class="c-drop-btn" data-drop="${bid}" title="Polga qaytarish">×</button>`;
     slots[i].appendChild(d);
   }
 }
@@ -3139,7 +3339,7 @@ function updateSelectedBanner() {
   if (state.selectedId) {
     const b = getBook(state.selectedId);
     el.sbTitle.textContent = b.title;
-    el.sbAuthor.textContent = b.author;
+    el.sbAuthor.textContent = `${b.code} • ${b.author}`;
     el.selectedBanner.classList.remove("hidden");
   } else {
     el.selectedBanner.classList.add("hidden");
@@ -3245,7 +3445,7 @@ function insertSpine(book, animate = true) {
       sp.style.height = book.spineH + "%";
       sp.style.width = book.spineW + "px";
       sp.style.background = `linear-gradient(90deg, ${book.cov.c2}, ${book.cov.c1} 42%, ${book.cov.c2})`;
-      sp.innerHTML = `<span class="spine-txt" style="${book.cov.light ? "color:#2b180a" : ""}">${book.title}</span>`;
+      sp.innerHTML = `<span class="spine-txt" style="${book.cov.light ? "color:#2b180a" : ""}">${book.title}</span><span class="spine-num">${book.num}</span>`;
       anchor.appendChild(sp);
     }
   }
@@ -3582,8 +3782,10 @@ const motes = Array.from({ length: 46 }, () => ({
 function resizeDust() {
   cam.vw = window.innerWidth;
   cam.vh = window.innerHeight;
-  el.dust.width = cam.vw;
-  el.dust.height = cam.vh;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  el.dust.width = Math.round(cam.vw * dpr);
+  el.dust.height = Math.round(cam.vh * dpr);
+  dCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const zb = getZoomBounds();
   cam.tzoom = Math.max(zb.min, Math.min(zb.max, cam.tzoom));
   cam.zoom = Math.max(zb.min, Math.min(zb.max, cam.zoom));
@@ -3792,10 +3994,10 @@ window.addEventListener("pointermove", e => {
       sfx.pick();
       const b = getBook(d.bid);
       el.dragGhost.className = (b.cov.light ? "light-cover" : "") + (d.isTouch ? " touch-lift" : "");
-      el.dragGhost.style.background = `linear-gradient(145deg, ${b.cov.c1} 0%, ${b.cov.c2} 100%)`;
-      el.dragGhost.innerHTML = `<div class="fb-title">${b.title}</div><div class="fb-author">${b.author}</div>`;
+      el.dragGhost.style.background = bookCoverBg(b.cov);
+      el.dragGhost.innerHTML = `<span class="fb-num">${b.code}</span><div class="fb-title">${b.title}</div><div class="fb-author">${b.author}</div>`;
       el.dragGhost.classList.remove("hidden");
-      showTooltip(b.title, b.author, e.clientX, e.clientY - (d.isTouch ? 148 : 56));
+      showTooltip(b.title, `${b.code} • ${b.author}`, e.clientX, e.clientY - (d.isTouch ? 148 : 56));
     }
     if (!d.moved) return;
 
@@ -3820,7 +4022,7 @@ window.addEventListener("pointermove", e => {
     const bk = e.target.closest(".floor-book, .c-book");
     if (bk && !state.drag && !state.pan) {
       const b = getBook(Number(bk.dataset.bookId));
-      showTooltip(b.title, b.author, e.clientX, e.clientY);
+      showTooltip(b.title, `${b.code} • ${b.author}`, e.clientX, e.clientY);
     } else if (!e.target.closest(".mm-bc")) {
       hideTooltip();
     }
