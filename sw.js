@@ -1,4 +1,4 @@
-const CACHE_NAME = "kutubxona-tartibi-v1";
+const CACHE_NAME = "kutubxona-tartibi-v2";
 const ASSETS = [
   "/",
   "/index.html",
@@ -11,15 +11,21 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ includeUncontrolled: true }))
+      .then((clients) => {
+        clients.forEach((client) => client.postMessage({ type: "OFFLINE_READY" }));
+      })
   );
 });
 
@@ -30,20 +36,35 @@ self.addEventListener("fetch", (event) => {
 
   if (event.request.mode === "navigate") {
     event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("/index.html"))
+      caches.match("/index.html", { ignoreSearch: true }).then((cached) => {
+        const networkFetch = fetch(event.request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+      if (cached) {
+        fetch(event.request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, res.clone()));
+            }
+          })
+          .catch(() => {});
+        return cached;
+      }
+      return fetch(event.request)
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
@@ -51,8 +72,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => cached);
-      return cached || fetchPromise;
+        .catch(() => caches.match("/index.html", { ignoreSearch: true }));
     })
   );
 });

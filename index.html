@@ -111,6 +111,81 @@
     color: rgba(253, 246, 227, 0.9);
     text-align: left;
   }
+  .offline-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgba(46, 204, 113, 0.14);
+    border: 1px solid rgba(46, 204, 113, 0.45);
+    color: #9bf5be;
+  }
+  .offline-badge.is-offline {
+    background: rgba(247, 215, 116, 0.16);
+    border-color: rgba(247, 215, 116, 0.55);
+    color: var(--gold-1);
+  }
+
+  /* REALISM: CINEMATIC VIGNETTE, CANDLELIGHT FLICKER, LEATHER & CONTACT SHADOWS */
+  #vignetteLayer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 22;
+    background:
+      radial-gradient(ellipse 78% 72% at 50% 48%, transparent 52%, rgba(24, 10, 4, 0.34) 86%, rgba(12, 4, 1, 0.62) 100%);
+    transition: background 0.45s ease;
+  }
+  body.night #vignetteLayer {
+    background:
+      radial-gradient(ellipse 68% 64% at 50% 48%, rgba(255, 200, 110, 0.04) 0%, transparent 45%, rgba(8, 4, 2, 0.55) 82%, rgba(4, 2, 1, 0.84) 100%);
+  }
+  @keyframes candleFlicker {
+    0%, 100% { opacity: 0.92; transform: scale(1); }
+    25% { opacity: 1; transform: scale(1.03); }
+    55% { opacity: 0.86; transform: scale(0.98); }
+    80% { opacity: 0.97; transform: scale(1.02); }
+  }
+  .wall-sconce, .chandelier::after {
+    animation: candleFlicker 3.8s ease-in-out infinite;
+  }
+  .bookcase::after {
+    content: '';
+    position: absolute;
+    left: -14px;
+    right: -14px;
+    bottom: -18px;
+    height: 26px;
+    background: radial-gradient(ellipse at center, rgba(10, 3, 1, 0.58) 0%, rgba(10, 3, 1, 0.24) 55%, transparent 78%);
+    pointer-events: none;
+    z-index: -1;
+  }
+  .floor-book {
+    background-image:
+      linear-gradient(125deg, rgba(255,255,255,0.14) 0%, transparent 38%, rgba(0,0,0,0.18) 100%),
+      radial-gradient(circle at 22% 18%, rgba(255,245,210,0.09) 0%, transparent 55%);
+    box-shadow:
+      -3px 7px 14px rgba(0,0,0,0.52),
+      -1px 2px 3px rgba(0,0,0,0.45),
+      2.5px 2px 0 #f4ebd4,
+      3.5px 3px 0 #d5c5a5,
+      4.5px 4px 0 #9f8c6c,
+      inset 9px 0 8px rgba(0,0,0,0.42),
+      inset 0 1px 1px rgba(255,255,255,0.34);
+  }
+  .floor-book:hover {
+    transform: translateY(-4px) scale(1.04);
+  }
+  .c-book {
+    background-image: linear-gradient(130deg, rgba(255,255,255,0.16) 0%, transparent 42%, rgba(0,0,0,0.22) 100%);
+  }
+  .spine {
+    background-image: linear-gradient(90deg, rgba(255,255,255,0.22) 0%, transparent 28%, transparent 72%, rgba(0,0,0,0.36) 100%);
+  }
 
   .wood-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M0 8h64M0 24h64M0 40h64M0 56h64' stroke='%23000' stroke-opacity='.1' stroke-width='2'/%3E%3Cpath d='M0 15h64M0 33h64M0 49h64' stroke='%23ffd8b0' stroke-opacity='.045' stroke-width='1'/%3E%3C/svg%3E");
@@ -1858,6 +1933,7 @@
 </div>
 
 <canvas id="dustCanvas"></canvas>
+<div id="vignetteLayer" aria-hidden="true"></div>
 
 <header class="hud-top">
   <div class="hud-group">
@@ -1918,6 +1994,7 @@
     <div class="modal-crest">🏛️</div>
     <h1>Kutubxona Tartibi</h1>
     <div class="modal-sub">Katta Qirollik Zali • 8 bo'lim • 15 javon • 210 kitob</div>
+    <div class="offline-badge" id="offlineBadge">🟢 Offline o'ynashga tayyor</div>
     <div class="modal-inst">
       <div>1. Poldagi kitobni <strong>bosib</strong> qo'ldagi patnisga (6 tagacha) oling, so'ng mos javonni bosing yoki kitobni to'g'ridan-to'g'ri javonga <strong>sudrang</strong>.</div>
       <div>2. Zal bo'ylab yurish uchun ekranni <strong>barmoq/sichqoncha bilan sudrang</strong>, <strong>WASD / strelkalar</strong> (+Shift), g'ildirakcha yoki <strong>🗺️ mini-xaritadan</strong> foydalaning.</div>
@@ -2290,8 +2367,18 @@ function showToast(msg, isBad = false) {
   state.toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2600);
 }
 
-/* WEB AUDIO SFX */
+/* WEB AUDIO REALISTIC FOLEY, AMBIENCE & HAPTICS */
 let audioCtx = null;
+let noiseBuffer = null;
+let ambientNode = null;
+let ambientGain = null;
+
+function haptic(pattern) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  } catch (_) {}
+}
+
 function getAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -2301,6 +2388,79 @@ function getAudio() {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
+}
+
+function getNoiseBuffer(ctx) {
+  if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
+  const len = Math.floor(ctx.sampleRate * 0.45);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  noiseBuffer = buf;
+  return buf;
+}
+
+function playNoise(dur, filterFreq, q, vol, delay = 0, filterType = "bandpass") {
+  if (!state.sound) return;
+  try {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, now);
+    filter.Q.setValueAtTime(q, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+  } catch (_) {}
+}
+
+function syncAmbient() {
+  try {
+    if (!state.sound) {
+      if (ambientGain && audioCtx) {
+        ambientGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+      }
+      return;
+    }
+    const ctx = getAudio();
+    if (!ctx) return;
+    if (!ambientNode) {
+      const len = ctx.sampleRate * 3;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 2.4;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 260;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0001;
+      src.connect(lp);
+      lp.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+      ambientNode = src;
+      ambientGain = gain;
+    }
+    ambientGain.gain.setTargetAtTime(0.018, ctx.currentTime, 0.4);
+  } catch (_) {}
 }
 
 function tone(freq, dur, type = "sine", vol = 0.08, delay = 0, freqEnd = null) {
@@ -2325,26 +2485,44 @@ function tone(freq, dur, type = "sine", vol = 0.08, delay = 0, freqEnd = null) {
 }
 
 const sfx = {
-  pick: () => tone(420, 0.07, "triangle", 0.06, 0, 560),
-  drop: () => tone(260, 0.09, "triangle", 0.06, 0, 170),
+  pick: () => {
+    syncAmbient();
+    playNoise(0.08, 2200, 1.4, 0.055, 0, "bandpass");
+    tone(310, 0.06, "triangle", 0.04, 0, 440);
+    haptic(10);
+  },
+  drop: () => {
+    playNoise(0.11, 320, 0.9, 0.09, 0, "lowpass");
+    tone(145, 0.09, "sine", 0.07, 0, 72);
+    haptic(14);
+  },
   ok: combo => {
+    syncAmbient();
+    playNoise(0.09, 1350, 1.1, 0.05, 0, "bandpass");
+    tone(165, 0.08, "sine", 0.08, 0.025, 92);
     const base = 440 * Math.pow(1.06, Math.min(combo, 12));
-    tone(base, 0.14, "sine", 0.08, 0);
-    tone(base * 1.25, 0.18, "triangle", 0.07, 0.06);
+    tone(base, 0.16, "sine", 0.065, 0.04);
+    tone(base * 1.25, 0.22, "triangle", 0.055, 0.09);
+    haptic([12, 22, 16]);
   },
   shelfDone: () => {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.24, "triangle", 0.08, i * 0.07));
+    playNoise(0.12, 1800, 1.2, 0.045, 0, "bandpass");
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, "triangle", 0.075, i * 0.07));
+    haptic([18, 30, 24, 30, 35]);
   },
   bad: () => {
-    tone(190, 0.16, "sawtooth", 0.06, 0, 130);
-    tone(150, 0.18, "sawtooth", 0.05, 0.08, 110);
+    playNoise(0.1, 420, 1.8, 0.08, 0, "bandpass");
+    tone(160, 0.14, "triangle", 0.07, 0, 95);
+    tone(125, 0.16, "sawtooth", 0.04, 0.07, 88);
+    haptic([35, 25, 35]);
   },
   hint: () => {
-    tone(660, 0.14, "sine", 0.06, 0);
-    tone(880, 0.2, "sine", 0.06, 0.09);
+    tone(660, 0.14, "sine", 0.055, 0);
+    tone(880, 0.22, "sine", 0.055, 0.09);
   },
   win: () => {
-    [523.25, 659.25, 783.99, 659.25, 1046.5].forEach((f, i) => tone(f, 0.28, "triangle", 0.09, i * 0.09));
+    [523.25, 659.25, 783.99, 659.25, 1046.5].forEach((f, i) => tone(f, 0.32, "triangle", 0.085, i * 0.09));
+    haptic([25, 40, 25, 40, 60]);
   },
   over: () => {
     [392, 349.23, 311.13, 261.63].forEach((f, i) => tone(f, 0.28, "sawtooth", 0.05, i * 0.12));
@@ -3392,12 +3570,14 @@ function renderCamera() {
 
 /* DUST CANVAS */
 const dCtx = el.dust.getContext("2d");
-const motes = Array.from({ length: 38 }, () => ({
+const motes = Array.from({ length: 46 }, () => ({
   x: Math.random(), y: Math.random(),
-  r: 1 + Math.random() * 1.7,
-  vx: -0.00018 - Math.random() * 0.0002,
-  vy: 0.0001 + Math.random() * 0.00018,
-  a: 0.22 + Math.random() * 0.42
+  r: 0.9 + Math.random() * 2.1,
+  vx: -0.00014 - Math.random() * 0.00022,
+  vy: 0.00007 + Math.random() * 0.00016,
+  a: 0.2 + Math.random() * 0.45,
+  phase: Math.random() * Math.PI * 2,
+  speed: 0.012 + Math.random() * 0.02
 }));
 function resizeDust() {
   cam.vw = window.innerWidth;
@@ -3414,16 +3594,23 @@ function resizeDust() {
 }
 function drawDust() {
   dCtx.clearRect(0, 0, cam.vw, cam.vh);
-  dCtx.fillStyle = state.night ? "rgba(180,210,255,0.48)" : "rgba(255,240,185,0.62)";
-  const count = cam.vw <= 820 ? 18 : motes.length;
+  const count = cam.vw <= 820 ? 22 : motes.length;
   for (let i = 0; i < count; i++) {
     const m = motes[i];
-    m.x += m.vx; m.y += m.vy;
+    m.phase += m.speed;
+    m.x += m.vx + Math.sin(m.phase) * 0.00009;
+    m.y += m.vy + Math.cos(m.phase * 0.7) * 0.00006;
     if (m.x < 0) m.x = 1;
+    if (m.x > 1) m.x = 0;
     if (m.y > 1) m.y = 0;
-    dCtx.globalAlpha = m.a;
+    if (m.y < 0) m.y = 1;
+    const twinkle = 0.55 + 0.45 * Math.sin(m.phase * 1.4);
+    const px = m.x * cam.vw;
+    const py = m.y * cam.vh;
+    dCtx.globalAlpha = m.a * twinkle;
+    dCtx.fillStyle = state.night ? "rgba(195,220,255,0.65)" : "rgba(255,244,196,0.78)";
     dCtx.beginPath();
-    dCtx.arc(m.x * cam.vw, m.y * cam.vh, m.r, 0, Math.PI * 2);
+    dCtx.arc(px, py, m.r, 0, Math.PI * 2);
     dCtx.fill();
   }
   dCtx.globalAlpha = 1;
@@ -3795,6 +3982,7 @@ el.themeBtn.addEventListener("click", () => {
 el.soundBtn.addEventListener("click", () => {
   state.sound = !state.sound;
   el.soundBtn.firstChild.textContent = state.sound ? "🔊 " : "🔇 ";
+  syncAmbient();
 });
 
 el.menuBtn.addEventListener("click", () => {
@@ -3831,11 +4019,43 @@ resetCameraToStart();
 showMenu();
 requestAnimationFrame(tick);
 
-/* PWA: SERVICE WORKER & HOME SCREEN INSTALL */
+/* PWA: SERVICE WORKER, OFFLINE STATUS & HOME SCREEN INSTALL */
 (function initPWA() {
+  const offlineBadge = $("offlineBadge");
+  function updateOfflineBadge(cachedReady = false) {
+    if (!offlineBadge) return;
+    if (!navigator.onLine) {
+      offlineBadge.textContent = "✈️ Offline rejim — internetsiz ishlayapti";
+      offlineBadge.classList.add("is-offline");
+    } else if (cachedReady || (navigator.serviceWorker && navigator.serviceWorker.controller)) {
+      offlineBadge.textContent = "🟢 Offline o'ynashga tayyor (saqlangan)";
+      offlineBadge.classList.remove("is-offline");
+    } else {
+      offlineBadge.textContent = "⏳ Offline kesh tayyorlanmoqda...";
+      offlineBadge.classList.remove("is-offline");
+    }
+  }
+  updateOfflineBadge(false);
+
+  window.addEventListener("offline", () => {
+    updateOfflineBadge(true);
+    if (typeof showToast === "function") showToast("✈️ Offline rejimga o'tildi — o'yin davom etadi!");
+  });
+  window.addEventListener("online", () => {
+    updateOfflineBadge(true);
+    if (typeof showToast === "function") showToast("🌐 Internet qayta ulandi");
+  });
+
   if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "OFFLINE_READY") {
+        updateOfflineBadge(true);
+      }
+    });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker.register("/sw.js").then((reg) => {
+        if (reg.active) updateOfflineBadge(true);
+      }).catch(() => {});
     });
   }
 
