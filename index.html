@@ -1975,23 +1975,29 @@
     .map-toggle-btn { display: inline-flex; }
     .hud-top {
       top: calc(4px + env(safe-area-inset-top));
+      left: calc(6px + env(safe-area-inset-left));
+      right: calc(6px + env(safe-area-inset-right));
       padding: 4px 8px;
       flex-wrap: nowrap;
       gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .hud-top::-webkit-scrollbar { display: none; }
     .hud-group {
       width: auto;
       flex-wrap: nowrap;
+      flex-shrink: 0;
       gap: 4px;
     }
     .pill { font-size: 10.5px; padding: 2px 7px; }
-    .prog-wrap { width: 34px; }
+    .prog-wrap { width: 32px; }
     .btn-hud { min-height: 28px; min-width: 30px; padding: 3px 6px; font-size: 13px; flex: 0 0 auto; }
-    .toast { top: calc(46px + env(safe-area-inset-top)); font-size: 11.5px; padding: 5px 12px; }
+    .toast { top: calc(42px + env(safe-area-inset-top)); font-size: 11.5px; padding: 5px 12px; }
     .carry-bar {
       bottom: calc(4px + env(safe-area-inset-bottom));
       width: auto;
-      max-width: calc(100vw - 16px);
+      max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
       padding: 4px 7px;
       gap: 2px;
     }
@@ -2000,29 +2006,48 @@
       display: flex;
       gap: 5px;
     }
-    .c-slot { width: 46px; height: 52px; }
+    .c-slot { width: 48px; height: 54px; }
     .c-book .fb-title { font-size: 5.5px; -webkit-line-clamp: 2; }
     .c-book .fb-author { display: none; }
     .c-drop-btn { width: 18px; height: 18px; top: -6px; right: -5px; font-size: 11px; }
     .selected-banner { bottom: calc(100% + 4px); padding: 4px 8px; }
     .minimap {
-      top: calc(48px + env(safe-area-inset-top));
+      top: calc(44px + env(safe-area-inset-top));
       bottom: auto;
       right: calc(8px + env(safe-area-inset-right));
-      width: 132px;
-      height: 118px;
+      width: 138px;
+      height: 122px;
       z-index: 65;
     }
     .minimap.collapsed { display: none; }
     .mm-close { display: flex; }
-    .modal { padding: 14px 16px; }
+    .overlay {
+      padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    }
+    .modal {
+      max-width: min(640px, calc(100vw - 24px));
+      max-height: calc(100dvh - 16px);
+      padding: 10px 14px;
+    }
     .modal-crest { display: none; }
-    .modal h1, .modal h2 { font-size: 20px; }
-    .modal-inst { font-size: 11px; padding: 7px 10px; margin-bottom: 10px; }
-    .mode-grid { grid-template-columns: 1fr 1fr; }
-    .mode-card { padding: 8px; }
-    .btn-primary { padding: 9px 12px; font-size: 13.5px; margin-bottom: 6px; }
-    .btn-secondary { padding: 8px 12px; font-size: 12.5px; }
+    .modal h1, .modal h2 { font-size: 18px; margin-bottom: 2px; }
+    .modal-sub { font-size: 11px; margin-bottom: 6px; }
+    .offline-badge { margin-bottom: 6px; padding: 2px 10px; font-size: 10.5px; }
+    .stage-strip { gap: 5px; margin-bottom: 6px; }
+    .stage-btn { padding: 4px 3px; gap: 1px; }
+    .st-num { font-size: 10px; }
+    .st-cnt { font-size: 8.5px; }
+    .stage-info-bar { font-size: 10.8px; padding: 3px 8px; margin-bottom: 6px; }
+    .modal-inst { font-size: 10.5px; line-height: 1.35; padding: 6px 9px; margin-bottom: 8px; }
+    .mode-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mode-card { padding: 7px 8px; }
+    .mode-icon { font-size: 18px; margin-bottom: 2px; }
+    .mode-name { font-size: 12.5px; }
+    .mode-desc { font-size: 10px; }
+    .btn-primary { padding: 8px 12px; font-size: 13px; margin-bottom: 6px; }
+    .btn-secondary { padding: 7px 12px; font-size: 12px; margin-top: 4px; }
+    .install-wrap { margin-top: 8px; padding-top: 8px; }
+    .btn-install { padding: 7px 12px; font-size: 12px; }
   }
 </style>
 </head>
@@ -2445,17 +2470,24 @@ function isMobileViewport() {
 
 function getZoomBounds() {
   const mobile = isMobileViewport();
+  const isLandscapeMobile = mobile && cam.vw > cam.vh;
   const min = mobile ? 0.24 : 0.32;
   const max = mobile ? 1.25 : 1.15;
-  const near = cam.vw <= 500
-    ? Math.max(0.56, Math.min(0.72, (cam.vw - 24) / 560))
-    : (cam.vw <= 820 ? 0.68 : 0.78);
-  const far = cam.vw <= 820
-    ? Math.max(0.24, Math.min(0.36, (cam.vw - 16) / 1450))
-    : Math.max(0.34, Math.min(0.46, (cam.vw - 24) / 3320));
-  const start = cam.vw <= 820
-    ? Math.max(0.52, Math.min(0.66, (cam.vw - 20) / 620))
-    : Math.max(0.42, Math.min(0.62, (cam.vw - 24) / 2900));
+  const near = isLandscapeMobile
+    ? Math.max(0.56, Math.min(0.76, (cam.vh - 96) / 480))
+    : (cam.vw <= 500
+      ? Math.max(0.56, Math.min(0.72, (cam.vw - 24) / 560))
+      : (cam.vw <= 820 ? 0.68 : 0.78));
+  const far = isLandscapeMobile
+    ? Math.max(0.28, Math.min(0.42, (cam.vw - 20) / 2100))
+    : (cam.vw <= 820
+      ? Math.max(0.24, Math.min(0.36, (cam.vw - 16) / 1450))
+      : Math.max(0.34, Math.min(0.46, (cam.vw - 24) / 3320)));
+  const start = isLandscapeMobile
+    ? Math.max(0.46, Math.min(0.64, (cam.vh - 80) / 560))
+    : (cam.vw <= 820
+      ? Math.max(0.52, Math.min(0.66, (cam.vw - 20) / 620))
+      : Math.max(0.42, Math.min(0.62, (cam.vw - 24) / 2900)));
   return { min, max, near, far, start };
 }
 
@@ -4406,6 +4438,14 @@ window.addEventListener("keyup", e => {
   if (e.code === "KeyD" || e.code === "ArrowRight") keys.d = false;
 });
 window.addEventListener("resize", resizeDust);
+window.addEventListener("orientationchange", () => {
+  resizeDust();
+  setTimeout(resizeDust, 180);
+  setTimeout(resizeDust, 420);
+});
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", resizeDust);
+}
 
 buildArchitecture();
 resizeDust();
@@ -4446,12 +4486,18 @@ requestAnimationFrame(tick);
         updateOfflineBadge(true);
       }
     });
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").then((reg) => {
-        if (reg.active) updateOfflineBadge(true);
-      }).catch(() => {});
-    });
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).then((reg) => {
+      if (reg.active) updateOfflineBadge(true);
+    }).catch(() => {});
   }
+
+  // Keep standalone iOS PWA inside the app window (never bounce to Safari)
+  document.addEventListener("click", (e) => {
+    const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (a && (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches)) {
+      e.preventDefault();
+    }
+  });
 
   const installWrap = $("installWrap");
   const installBtn = $("installAppBtn");

@@ -1,10 +1,12 @@
 {
+  "id": "/",
   "name": "Kutubxona Tartibi — Katta Qirollik Zali",
   "short_name": "Kutubxona",
   "description": "Katta Qirollik Zali — kitoblarni javonlarga tartib bilan joylashtirish o'yini",
-  "start_url": "/",
+  "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "any",
   "background_color": "#140c08",
   "theme_color": "#140c08",
